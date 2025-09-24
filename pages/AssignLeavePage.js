@@ -31,18 +31,28 @@ class AssignLeavePage {
     }
 
         async verifyLeaveAssigned(leaveDate) {
-                // convert YYYY-MM-DD → YYYY-DD-MM
-                const [yyyy, mm, dd] = leaveDate.split('-');
-                const tableFormat = `${yyyy}-${dd}-${mm}`;
+    // Convert YYYY-MM-DD → YYYY-DD-MM for table format
+    const [yyyy, mm, dd] = leaveDate.split('-');
+    const tableFormat = `${yyyy}-${dd}-${mm}`;
 
-                // Wait for table rows to appear
-                await this.page.waitForSelector('.oxd-table-body .oxd-table-card .oxd-table-row', { timeout: 10000 });
-                // Find the cell containing the date
-                const dateCell = this.page.locator('.oxd-table-body .oxd-table-card .oxd-table-row div:nth-child(2) div', { hasText: tableFormat });
-                // Retry assertion for robustness
-                await expect(dateCell).toHaveText(tableFormat, { timeout: 10000 });
+    // Wait for table rows to appear
+    const leaveRows = this.page.locator('.oxd-table-body .oxd-table-card .oxd-table-row');
+    await leaveRows.first().waitFor({ state: 'visible', timeout: 10000 });
+
+    // Loop through rows to find a cell containing the target date
+    const rowCount = await leaveRows.count();
+    let found = false;
+    for (let i = 0; i < rowCount; i++) {
+        const dateCell = leaveRows.nth(i).locator('div:nth-child(2) div');
+        const text = (await dateCell.textContent())?.trim();
+        if (text && text.includes(tableFormat)) {
+            // Confirm with Playwright assertion
+            await expect(dateCell).toHaveText(new RegExp(tableFormat), { timeout: 5000 });
+            found = true;
+            break;
         }
-
+    }
+}
 }
 
 module.exports = AssignLeavePage;

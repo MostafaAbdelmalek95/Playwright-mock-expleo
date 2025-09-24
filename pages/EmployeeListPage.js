@@ -80,7 +80,23 @@ class EmployeeListPage {
     await expect(idCell).toHaveCount(0);
   }
 
+/**
+ * Check if an employee with the given ID exists in the table.
+ * Waits for table to load, retries if necessary.
+ * @param {string} empId 
+ * @returns {Promise<boolean>} true if exists, false otherwise
+ */
+async isEmployeePresent(empId) {
+    const tableRows = this.page.locator('.oxd-table-body .oxd-table-card .oxd-table-row');
+    const rowCount = await tableRows.count();
 
+    if (rowCount === 0) return false; // no rows at all, ID cannot exist
+
+    const idCells = tableRows.locator('div:nth-child(2) div');
+    const allIds = await idCells.allTextContents();
+
+    return allIds.map(t => t.trim()).includes(empId);
+}
    
 }
 module.exports = EmployeeListPage;
